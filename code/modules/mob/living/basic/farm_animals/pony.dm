@@ -5,6 +5,7 @@
 	icon_living = "pony"
 	icon_dead = "pony_dead"
 	gender = MALE
+	basic_mob_flags = DEL_ON_DEATH
 	mob_biotypes = MOB_ORGANIC | MOB_BEAST
 	speak_emote = list("neighs", "winnies")
 	response_help_continuous = "pets"
@@ -57,6 +58,15 @@
 		/obj/item/food/grown/apple,
 	)
 	AddComponent(/datum/component/tameable, food_types = food_types, tame_chance = 25, bonus_tame_chance = 15, unique = unique_tamer)
+
+/mob/living/basic/pony/death(gibbed)
+	if(stat == DEAD)
+		return FALSE
+
+	new /obj/effect/temp_visual/horse_beam(loc)
+	new /obj/effect/temp_visual/horse_ascend(loc, src)
+
+	return ..()
 
 /mob/living/basic/pony/tamed(mob/living/tamer, atom/food)
 	playsound(src, 'sound/mobs/non-humanoids/pony/snort.ogg', 50)
@@ -191,3 +201,61 @@
 	name = pick("S-Horse", "Plotva", "Horsekk", "Agro", "Hons")
 	var/static/list/food_types = list(/obj/item/food/grown/apple)
 	AddComponent(/datum/component/tameable, food_types = food_types, tame_chance = 100, bonus_tame_chance = 15, unique = unique_tamer)
+
+/// Horses don't die when they are killed
+/obj/effect/temp_visual/horse_ascend
+	plane = ABOVE_GAME_PLANE
+	layer = FLY_LAYER
+	duration = 4 SECONDS
+
+	/// Messages to print when a horse leaves
+	var/static/list/messages = list(
+		"ascends.",
+		"departs.",
+		"doesn't want to play with you any more.",
+		"evacuates.",
+		"feels like the vibes are kind of off around here and makes their excuses to depart.",
+		"flies away.",
+		"floats away in a beam of light.",
+		"has another urgent appointment to attend to.",
+		"has obviuously overstayed their welcome.",
+		"has to go and wash their hair.",
+		"has to go now.",
+		"heads on home.",
+		"is gone now.",
+		"is off on their adventures.",
+		"isn't here any more.",
+		"isn't really having a good time right now and is going to head out.",
+		"isn't sticking around.",
+		"leaves.",
+		"looks a little bit dissappointed in you.",
+		"must go.",
+		"returns to their home planet.",
+		"suddenly remembers that they left the oven on.",
+		"will maybe see you later.",
+	)
+
+/obj/effect/temp_visual/horse_ascend/Initialize(mapload, mob/living/basic/source_hource)
+	. = ..()
+	name = source_hource.name
+	icon = source_hource.icon
+	icon_state = source_hource.icon_state
+	dir = source_hource.dir
+
+	visible_message(span_notice("[src] [pick(messages)]"))
+
+	animate(src, pixel_y = 64, time = duration, easing = CIRCULAR_EASING|EASE_IN, flags = ANIMATION_PARALLEL)
+	animate(src, alpha = 0, time = 2 SECONDS, delay = 2 SECONDS, flags = ANIMATION_PARALLEL)
+
+/// God wants you to see this
+/obj/effect/temp_visual/horse_beam
+	icon = 'icons/effects/light_overlays/light_64.dmi'
+	icon_state = "spotlight"
+	pixel_x = -16
+	plane = ABOVE_GAME_PLANE
+	layer = FLY_LAYER
+	duration = 4 SECONDS
+
+/obj/effect/temp_visual/horse_beam/Initialize(mapload)
+	. = ..()
+	animate(src, alpha = 0, time = 2 SECONDS, delay = 2 SECONDS)
